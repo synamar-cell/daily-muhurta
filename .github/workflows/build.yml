@@ -3,7 +3,7 @@ name: Build Daily Muhurta
 on:
   workflow_dispatch:
   push:
-    branches: [ main ]
+    branches: [ main, stage2/astronomy-engine ]
 
 jobs:
   build:
