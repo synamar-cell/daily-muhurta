@@ -1,6 +1,6 @@
 {
-    "name": "daily_muhurta",
-    "short_name": "daily_muhurta",
+    "name": "Daily Muhurta",
+    "short_name": "Daily Muhurta",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",

@@ -4,7 +4,7 @@
 - Android phone with Chrome
 - GitHub account
 - Stable internet
-- Keep the ZIP in Downloads
+- Keep Daily_Muhurta_Finished.zip in Downloads
 
 ## Part A — Create a GitHub repository
 1. Open https://github.com in Chrome.
@@ -30,8 +30,8 @@
 5. Run:
 
 ```bash
-unzip Daily_Muhurta_Stage2_Starter.zip -d .
-rm Daily_Muhurta_Stage2_Starter.zip
+unzip Daily_Muhurta_Finished.zip -d .
+rm Daily_Muhurta_Finished.zip
 ```
 
 6. The ZIP contains a Flutter project. The project files should now be visible at the repository root (`pubspec.yaml`, `lib/`, `test/`, `.github/`).
@@ -64,7 +64,7 @@ In the terminal:
 
 ```bash
 git add .
-git commit -m "Add Daily Muhurta Stage 2 starter"
+git commit -m "Add finished Daily Muhurta app"
 git push
 ```
 
@@ -80,9 +80,7 @@ If Git asks for identity, configure the name/email associated with your GitHub a
 7. Extract the artifact ZIP on your phone.
 8. Tap `app-release.apk` and approve installation if Android asks.
 
-## Important limitations at this stage
-- This is a Flutter starter app, not a finished Panchang app.
-- The screen intentionally shows dashes until a verified astronomy/Panchang engine is integrated.
-- The current code includes weekday segment rules for Rahu, Yamaganda and Gulika, but no sunrise/sunset provider yet.
-- Ads, notifications, native Android widget, cloud sync and public release configuration are not implemented.
-- Do not publish this starter or rely on its blank timing fields for religious decisions.
+## Notes
+- The finished app calculates sunrise, sunset and muhurta timings offline.
+- Timings may differ by a minute or two from printed panchangams.
+- Ads, notifications, native Android widget and cloud sync are not included.

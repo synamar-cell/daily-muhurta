@@ -1,7 +1,7 @@
 name: daily_muhurta
-description: Daily Muhurta bilingual app starter for Android and Web.
+description: Daily Muhurta - bilingual daily panchang timings calculated offline from sunrise and sunset.
 publish_to: 'none'
-version: 0.1.0+1
+version: 1.0.0+1
 
 environment:
   sdk: '>=3.3.0 <4.0.0'
@@ -9,9 +9,6 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-  flutter_web_plugins:
-    sdk: flutter
-  sweph: ^4.1.0+2.10.3
 
 dev_dependencies:
   flutter_test:
