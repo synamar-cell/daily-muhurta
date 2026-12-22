@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../models/city.dart';
 import '../services/muhurta_calculator.dart';
+import '../widgets/panchang_card.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -180,6 +181,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   ]),
             ),
           ),
+          PanchangCard(date: selectedDate, city: selectedCity, telugu: telugu),
           _section(
             title: telugu ? 'శుభ సమయాలు' : 'AUSPICIOUS TIMINGS',
             periods: day.auspicious,
