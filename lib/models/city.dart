@@ -8,6 +8,7 @@ class City {
     required this.latitude,
     required this.longitude,
     this.utcOffsetHours = 5.5,
+    this.timeZoneId = 'Asia/Kolkata',
   });
 
   final String name;
@@ -18,6 +19,7 @@ class City {
 
   /// Offset from UTC in hours. IST is +5.5 year-round.
   final double utcOffsetHours;
+  final String timeZoneId;
 }
 
 const presetCities = <City>[
