@@ -1,3 +1,16 @@
+cat >> docs/PANCHANG.md <<'EOF'
+
+## Build note: flutter_web_plugins
+
+`pubspec.yaml` declares `flutter_web_plugins` (from the Flutter SDK)
+even though app code never imports it. The `sweph` package registers
+a web plugin whose generated registrant imports
+`package:flutter_web_plugins/flutter_web_plugins.dart`, but sweph does
+not declare that dependency itself, so `flutter build web` fails
+without it. Remove this line only after sweph declares the dependency
+upstream and a web build passes without it.
+EOF
+tail -15 docs/PANCHANG.md
 # Daily Muhurta
 
 A bilingual (English / Telugu) Flutter app that shows daily panchang
@@ -93,3 +106,8 @@ flutter build web --release   # Web
 - `test/` — unit tests, including Hyderabad reference values
 
 Version 1.0.0+1.
+
+
+## Panchang engine
+
+See docs/PANCHANG.md and NOTICE.md. Swiss Ephemeris Moshier, Lahiri, offline.

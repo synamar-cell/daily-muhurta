@@ -3,7 +3,7 @@ name: Build Daily Muhurta
 on:
   workflow_dispatch:
   push:
-    branches: [ main, stage2/astronomy-engine ]
+    branches: [ main, stage2/astronomy-engine, feature/sweph-hindu-sunrise ]
 
 jobs:
   build:
@@ -26,6 +26,9 @@ jobs:
 
       - name: Install packages
         run: flutter pub get
+
+      - name: Analyze
+        run: flutter analyze
 
       - name: Run tests
         run: flutter test
