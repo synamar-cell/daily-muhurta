@@ -1,8 +1,15 @@
 import 'package:flutter/material.dart';
+import 'package:timezone/data/latest.dart' as tzdata;
+import 'package:timezone/timezone.dart' as tz;
 
 import '../models/city.dart';
+import '../models/muhurta_item.dart';
+import '../models/panchang.dart';
 import '../services/muhurta_calculator.dart';
+import '../services/panchang_calculator.dart';
+import '../services/sweph_astronomy_engine.dart';
 import '../widgets/panchang_card.dart';
+import '../widgets/time_format.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -54,17 +61,119 @@ class _HomeScreenState extends State<HomeScreen> {
           'Sunday'
         ])[d.weekday - 1];
 
-  String formatTime(DateTime time) {
-    // Round to the nearest minute for display.
-    final t = time.second >= 30 ? time.add(const Duration(minutes: 1)) : time;
-    final hour12 = t.hour % 12 == 0 ? 12 : t.hour % 12;
-    final minute = t.minute.toString().padLeft(2, '0');
-    final suffix = t.hour < 12 ? 'AM' : 'PM';
-    return '$hour12:$minute $suffix';
-  }
+  String formatTime(DateTime time) => formatTimeOfDay(time);
 
   String formatRange(TimedPeriod period) =>
-      '${formatTime(period.start)} – ${formatTime(period.end)}';
+      formatWindowRange(period.start, period.end, selectedDate);
+
+  // Swiss Ephemeris engine for the Panchang card and the Amrit Kalam /
+  // Durmuhurta / Varjyam windows merged into the timing sections.
+  // Loaded once; the NOAA-based Muhurta sections render immediately
+  // and stay as the fallback if the engine is unavailable.
+  static Future<SwephAstronomyEngine>? _engineFuture;
+
+  static Future<SwephAstronomyEngine> _loadEngine() async {
+    tzdata.initializeTimeZones();
+    final engine = SwephAstronomyEngine();
+    await engine.initialize();
+    return engine;
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _engineFuture ??= _loadEngine();
+  }
+
+  // Cache the computed Panchang day per date/city so language toggles
+  // and other rebuilds do not recompute it.
+  String? _panchangKey;
+  PanchangDay? _panchangDay;
+  tz.Location? _panchangLocation;
+
+  PanchangDay? _computePanchang(SwephAstronomyEngine engine) {
+    final key =
+        '${selectedDate.year}-${selectedDate.month}-${selectedDate.day}'
+        '|${selectedCity.name}';
+    if (key == _panchangKey) return _panchangDay;
+    _panchangKey = key;
+    _panchangDay = null;
+    _panchangLocation = null;
+    try {
+      final location = tz.getLocation(selectedCity.timeZoneId);
+      DateTime localMidnightUtc(int dayOffset) => tz
+          .TZDateTime(
+            location,
+            selectedDate.year,
+            selectedDate.month,
+            selectedDate.day + dayOffset,
+          )
+          .toUtc();
+      final sunriseUtc = engine.sunriseUtc(
+        localMidnightUtc(0),
+        selectedCity.latitude,
+        selectedCity.longitude,
+      );
+      if (sunriseUtc == null) return null;
+      final localSunrise = tz.TZDateTime.from(sunriseUtc, location);
+      if (localSunrise.year != selectedDate.year ||
+          localSunrise.month != selectedDate.month ||
+          localSunrise.day != selectedDate.day) {
+        return null;
+      }
+      final sunsetUtc = engine.sunsetUtc(
+        sunriseUtc,
+        selectedCity.latitude,
+        selectedCity.longitude,
+      );
+      final nextSunriseUtc = engine.sunriseUtc(
+        localMidnightUtc(1),
+        selectedCity.latitude,
+        selectedCity.longitude,
+      );
+      if (sunsetUtc == null || nextSunriseUtc == null) return null;
+      _panchangLocation = location;
+      _panchangDay = PanchangCalculator(engine).atSunrise(
+        sunriseUtc: sunriseUtc,
+        sunsetUtc: sunsetUtc,
+        nextSunriseUtc: nextSunriseUtc,
+        latitude: selectedCity.latitude,
+        longitude: selectedCity.longitude,
+        localWeekday: selectedDate.weekday,
+      );
+    } catch (_) {
+      _panchangDay = null;
+      _panchangLocation = null;
+    }
+    return _panchangDay;
+  }
+
+  /// Merge Panchang windows into an existing timing section in
+  /// chronological position, preserving the existing rows' order.
+  List<TimedPeriod> _mergeWindows(
+    List<TimedPeriod> periods,
+    List<PanchangWindow> windows,
+  ) {
+    final location = _panchangLocation;
+    if (location == null || windows.isEmpty) return periods;
+    MuhurtaItem itemById(String id) =>
+        [...auspiciousItems, ...avoidItems].firstWhere((i) => i.id == id);
+    final merged = [...periods];
+    for (final window in windows) {
+      final period = TimedPeriod(
+        item: itemById(window.id),
+        start: tz.TZDateTime.from(window.startUtc, location),
+        end: tz.TZDateTime.from(window.endUtc, location),
+      );
+      final at = merged.indexWhere((p) => p.start.isAfter(period.start));
+      if (at < 0) {
+        merged.add(period);
+      } else {
+        merged.insert(at, period);
+      }
+    }
+    return merged;
+  }
 
   bool get _isToday {
     final now = DateTime.now();
@@ -181,19 +290,47 @@ class _HomeScreenState extends State<HomeScreen> {
                   ]),
             ),
           ),
-          PanchangCard(date: selectedDate, city: selectedCity, telugu: telugu),
-          _section(
-            title: telugu ? 'శుభ సమయాలు' : 'AUSPICIOUS TIMINGS',
-            periods: day.auspicious,
-            color: green,
-            now: now,
-          ),
-          _section(
-            title: telugu ? 'వర్జించవలసిన సమయాలు' : 'TIMINGS TO AVOID',
-            periods: day.avoid,
-            color: const Color(0xFFFF777D),
-            panel: const Color(0xFF292044),
-            now: now,
+          FutureBuilder<SwephAstronomyEngine>(
+            future: _engineFuture,
+            builder: (context, snapshot) {
+              final loading =
+                  snapshot.connectionState != ConnectionState.done;
+              final panchang = (!loading && snapshot.hasData)
+                  ? _computePanchang(snapshot.data!)
+                  : null;
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  PanchangCard(
+                    date: selectedDate,
+                    telugu: telugu,
+                    day: panchang,
+                    location: _panchangLocation,
+                    loading: loading,
+                  ),
+                  _section(
+                    title: telugu ? 'శుభ సమయాలు' : 'AUSPICIOUS TIMINGS',
+                    periods: panchang == null
+                        ? day.auspicious
+                        : _mergeWindows(day.auspicious, panchang.amritKalam),
+                    color: green,
+                    now: now,
+                  ),
+                  _section(
+                    title: telugu ? 'వర్జించవలసిన సమయాలు' : 'TIMINGS TO AVOID',
+                    periods: panchang == null
+                        ? day.avoid
+                        : _mergeWindows(day.avoid, [
+                            ...panchang.durmuhurta,
+                            ...panchang.varjyam,
+                          ]),
+                    color: const Color(0xFFFF777D),
+                    panel: const Color(0xFF292044),
+                    now: now,
+                  ),
+                ],
+              );
+            },
           ),
           Card(
             color: const Color(0xFF142D4B),

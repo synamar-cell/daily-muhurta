@@ -269,12 +269,202 @@ class PanchangCalculator {
     );
   }
 
+  /// Samvat era years at [sunriseUtc]. The year changes on Chaitra
+  /// Shukla Pratipada: the start of the Amanta lunation containing
+  /// Mesha Sankranti (normally Chaitra). Scanning back lunation by
+  /// lunation to that lunation means a January date still uses the
+  /// previous Samvat, an Adhika Chaitra (no ingress, so not the
+  /// year-start lunation) does not increment early or twice, and no
+  /// fixed Gregorian date is involved. Conventions: Chaitra-based
+  /// (not Gujarati Kartika-based, not the Indian national calendar
+  /// 22 March Shaka); Kali is the current/expired count as printed by
+  /// Panchangas. After Chaitra Shukla Pratipada in Gregorian year Y:
+  /// Vikram = Y + 57, Shaka = Y - 78, Kali = Y + 3101; before it, one
+  /// less each, which the scan back to the previous Chaitra gives.
+  SamvatYears samvatAt(DateTime sunriseUtc) {
+    var t = sunriseUtc;
+    // A year has 12 or 13 lunations; 24 steps also covers a Kshaya
+    // year in which the Chaitra name is skipped, because the
+    // year-start lunation is identified by its Mesha ingress, not by
+    // its month name.
+    for (var i = 0; i < 24; i++) {
+      final lunar = lunarAt(t);
+      final containsMesha = lunar.sankrantiIngressUtc.any((ingress) {
+        final after = ingress.add(const Duration(minutes: 30));
+        return (engine.sunSiderealLongitude(after) / 30).floor() % 12 == 0;
+      });
+      if (containsMesha) {
+        // Mesha Sankranti falls in April, so the lunation start's UTC
+        // year is its local Gregorian year in every time zone.
+        final base = lunar.lunationStartUtc.year;
+        return SamvatYears(
+          vikram: base + 57,
+          shaka: base - 78,
+          kali: base + 3101,
+          baseGregorianYear: base,
+        );
+      }
+      t = lunar.lunationStartUtc.subtract(const Duration(hours: 1));
+    }
+    throw StateError('Chaitra lunation not bracketed');
+  }
+
+  /// First event from [nextEvent] inside the Hindu day
+  /// [sunriseUtc, nextSunriseUtc), or null if none occurs there.
+  /// [nextEvent] returns the next event strictly after its argument
+  /// (Swiss Ephemeris rise/transit behaviour), or null.
+  DateTime? _eventInHinduDay(
+    DateTime? Function(DateTime searchFromUtc) nextEvent,
+    DateTime sunriseUtc,
+    DateTime nextSunriseUtc,
+  ) {
+    var searchFrom = sunriseUtc.subtract(const Duration(minutes: 1));
+    for (var i = 0; i < 4; i++) {
+      final event = nextEvent(searchFrom);
+      if (event == null) return null;
+      if (event.isBefore(sunriseUtc)) {
+        searchFrom = event.add(const Duration(minutes: 1));
+        continue;
+      }
+      return event.isBefore(nextSunriseUtc) ? event : null;
+    }
+    return null;
+  }
+
+  /// Moonrise inside the Hindu day starting at [sunriseUtc], or null
+  /// when no moonrise occurs before [nextSunriseUtc]. No fabricated
+  /// fallback time is ever substituted.
+  DateTime? moonriseInHinduDay({
+    required DateTime sunriseUtc,
+    required DateTime nextSunriseUtc,
+    required double latitude,
+    required double longitude,
+  }) => _eventInHinduDay(
+    (from) => engine.moonriseUtc(from, latitude, longitude),
+    sunriseUtc,
+    nextSunriseUtc,
+  );
+
+  /// Moonset inside the Hindu day starting at [sunriseUtc], or null
+  /// when no moonset occurs before [nextSunriseUtc].
+  DateTime? moonsetInHinduDay({
+    required DateTime sunriseUtc,
+    required DateTime nextSunriseUtc,
+    required double latitude,
+    required double longitude,
+  }) => _eventInHinduDay(
+    (from) => engine.moonsetUtc(from, latitude, longitude),
+    sunriseUtc,
+    nextSunriseUtc,
+  );
+
+  /// Durmuhurta windows for the Hindu day: day muhurta is daylight/15
+  /// from sunrise, night muhurta is night/15 from sunset, and the
+  /// weekday of the Hindu day selects the parts (see
+  /// [durmuhurtaParts]). Saturday's adjacent parts stay two rows.
+  List<PanchangWindow> durmuhurtaWindows({
+    required DateTime sunriseUtc,
+    required DateTime sunsetUtc,
+    required DateTime nextSunriseUtc,
+    required int localWeekday,
+  }) {
+    PanchangWindow part(DateTime start, DateTime end, int n) {
+      final span = end.difference(start);
+      return PanchangWindow(
+        id: 'durmuhurta',
+        englishName: 'Durmuhurta',
+        teluguName: 'దుర్ముహూర్తం',
+        startUtc: start.add(
+          Duration(microseconds: (span.inMicroseconds * (n - 1) / 15).round()),
+        ),
+        endUtc: start.add(
+          Duration(microseconds: (span.inMicroseconds * n / 15).round()),
+        ),
+      );
+    }
+
+    final windows = [
+      for (final p in durmuhurtaParts[localWeekday]!)
+        p.night
+            ? part(sunsetUtc, nextSunriseUtc, p.part)
+            : part(sunriseUtc, sunsetUtc, p.part),
+    ]..sort((a, b) => a.startUtc.compareTo(b.startUtc));
+    return windows;
+  }
+
+  /// Amrit Kalam and Varjyam windows beginning inside the Hindu day
+  /// [sunriseUtc, nextSunriseUtc). Every nakshatra intersecting the
+  /// Hindu day is considered, not only the sunrise nakshatra, so
+  /// windows after a nakshatra change are not missed. Each nakshatra
+  /// is 60 ghatis scaled to its real duration (Moon entry to exit);
+  /// each window is 4 ghatis from its starting ghati in
+  /// [amritVarjyamGhatis] (Mula has two Varjyam windows). A window may
+  /// end after next sunrise; it is still shown if it begins inside.
+  ({List<PanchangWindow> amrit, List<PanchangWindow> varjyam})
+  nakshatraWindows({
+    required DateTime sunriseUtc,
+    required DateTime nextSunriseUtc,
+  }) {
+    final amrit = <PanchangWindow>[];
+    final varjyam = <PanchangWindow>[];
+    var nakshatra = nakshatraAt(sunriseUtc);
+    while (nakshatra.startUtc.isBefore(nextSunriseUtc)) {
+      final duration = nakshatra.endUtc.difference(nakshatra.startUtc);
+      PanchangWindow window(String id, String en, String te, int ghati) {
+        final start = nakshatra.startUtc.add(
+          Duration(
+            microseconds: (duration.inMicroseconds * ghati / 60).round(),
+          ),
+        );
+        return PanchangWindow(
+          id: id,
+          englishName: en,
+          teluguName: te,
+          startUtc: start,
+          endUtc: start.add(
+            Duration(microseconds: (duration.inMicroseconds * 4 / 60).round()),
+          ),
+          nakshatraIndex: nakshatra.index,
+        );
+      }
+
+      bool beginsInside(PanchangWindow w) =>
+          !w.startUtc.isBefore(sunriseUtc) &&
+          w.startUtc.isBefore(nextSunriseUtc);
+      final ghatis = amritVarjyamGhatis[nakshatra.index];
+      final amritWindow = window(
+        'amrit',
+        'Amrit Kalam',
+        'అమృత కాలం',
+        ghatis.amrit,
+      );
+      if (beginsInside(amritWindow)) amrit.add(amritWindow);
+      for (final ghati in ghatis.varjyam) {
+        final varjyamWindow = window('varjyam', 'Varjyam', 'వర్జ్యం', ghati);
+        if (beginsInside(varjyamWindow)) varjyam.add(varjyamWindow);
+      }
+      if (!nakshatra.endUtc.isBefore(nextSunriseUtc)) break;
+      nakshatra = nakshatraAt(nakshatra.endUtc.add(const Duration(minutes: 1)));
+    }
+    amrit.sort((a, b) => a.startUtc.compareTo(b.startUtc));
+    varjyam.sort((a, b) => a.startUtc.compareTo(b.startUtc));
+    return (amrit: amrit, varjyam: varjyam);
+  }
+
   PanchangDay atSunrise({
     required DateTime sunriseUtc,
+    required DateTime sunsetUtc,
+    required DateTime nextSunriseUtc,
+    required double latitude,
+    required double longitude,
     required int localWeekday,
   }) {
     final ti = tithiAt(sunriseUtc);
     final sh = ti.index < 15;
+    final windows = nakshatraWindows(
+      sunriseUtc: sunriseUtc,
+      nextSunriseUtc: nextSunriseUtc,
+    );
     return PanchangDay(
       sunriseUtc: sunriseUtc,
       tithi: ti,
@@ -287,6 +477,27 @@ class PanchangCalculator {
       pakshaTelugu: sh ? 'శుక్ల పక్షం' : 'కృష్ణ పక్షం',
       ayanamsa: engine.ayanamsa(sunriseUtc),
       lunar: lunarAt(sunriseUtc),
+      samvat: samvatAt(sunriseUtc),
+      moonriseUtc: moonriseInHinduDay(
+        sunriseUtc: sunriseUtc,
+        nextSunriseUtc: nextSunriseUtc,
+        latitude: latitude,
+        longitude: longitude,
+      ),
+      moonsetUtc: moonsetInHinduDay(
+        sunriseUtc: sunriseUtc,
+        nextSunriseUtc: nextSunriseUtc,
+        latitude: latitude,
+        longitude: longitude,
+      ),
+      amritKalam: windows.amrit,
+      durmuhurta: durmuhurtaWindows(
+        sunriseUtc: sunriseUtc,
+        sunsetUtc: sunsetUtc,
+        nextSunriseUtc: nextSunriseUtc,
+        localWeekday: localWeekday,
+      ),
+      varjyam: windows.varjyam,
     );
   }
 }

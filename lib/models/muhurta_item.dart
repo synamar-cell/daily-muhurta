@@ -45,6 +45,13 @@ const auspiciousItems = <MuhurtaItem>[
       englishName: 'Sayam Sandhya',
       teluguName: 'సాయం సంధ్య',
       category: MuhurtaCategory.auspicious),
+  // Computed by PanchangCalculator (nakshatra ghati scaling), merged
+  // into the auspicious section by the home screen.
+  MuhurtaItem(
+      id: 'amrit',
+      englishName: 'Amrit Kalam',
+      teluguName: 'అమృత కాలం',
+      category: MuhurtaCategory.auspicious),
 ];
 
 const avoidItems = <MuhurtaItem>[
@@ -67,5 +74,17 @@ const avoidItems = <MuhurtaItem>[
       id: 'nishita',
       englishName: 'Nishita Kala',
       teluguName: 'నిశిత కాలం',
+      category: MuhurtaCategory.avoid),
+  // Computed by PanchangCalculator, merged into the avoid section by
+  // the home screen.
+  MuhurtaItem(
+      id: 'durmuhurta',
+      englishName: 'Durmuhurta',
+      teluguName: 'దుర్ముహూర్తం',
+      category: MuhurtaCategory.avoid),
+  MuhurtaItem(
+      id: 'varjyam',
+      englishName: 'Varjyam',
+      teluguName: 'వర్జ్యం',
       category: MuhurtaCategory.avoid),
 ];

@@ -148,3 +148,52 @@ const ayanaNames = [
 ];
 const adhikaPrefix = ['Adhika', 'అధిక'];
 const kshayaPrefix = ['Kshaya', 'క్షయ'];
+
+// Amrit Kalam / Varjyam starting ghatis by nakshatra (index into
+// nakshatraNames). Each nakshatra is reckoned as 60 ghatis scaled to
+// its real duration; each window is 4 ghatis long. Traditional lookup
+// table (Amrita/Tyajya ghati tables as printed in Prashnamarga and
+// almanacs; Anuradha Amrit 34 is the almanac value, Ardra/Hasta/Mula
+// Varjyam are almanac values, and Mula has two Varjyam windows).
+const amritVarjyamGhatis = <({int amrit, List<int> varjyam})>[
+  (amrit: 42, varjyam: [50]), // Ashwini
+  (amrit: 48, varjyam: [24]), // Bharani
+  (amrit: 54, varjyam: [30]), // Krittika
+  (amrit: 52, varjyam: [40]), // Rohini
+  (amrit: 38, varjyam: [14]), // Mrigashira
+  (amrit: 35, varjyam: [21]), // Ardra
+  (amrit: 54, varjyam: [30]), // Punarvasu
+  (amrit: 44, varjyam: [20]), // Pushya
+  (amrit: 56, varjyam: [32]), // Ashlesha
+  (amrit: 54, varjyam: [30]), // Magha
+  (amrit: 44, varjyam: [20]), // Purva Phalguni
+  (amrit: 42, varjyam: [18]), // Uttara Phalguni
+  (amrit: 45, varjyam: [21]), // Hasta
+  (amrit: 44, varjyam: [20]), // Chitra
+  (amrit: 38, varjyam: [14]), // Swati
+  (amrit: 38, varjyam: [14]), // Vishakha
+  (amrit: 34, varjyam: [10]), // Anuradha
+  (amrit: 38, varjyam: [14]), // Jyeshtha
+  (amrit: 44, varjyam: [20, 56]), // Mula: two Varjyam windows
+  (amrit: 48, varjyam: [24]), // Purva Ashadha
+  (amrit: 44, varjyam: [20]), // Uttara Ashadha
+  (amrit: 34, varjyam: [10]), // Shravana
+  (amrit: 34, varjyam: [10]), // Dhanishta
+  (amrit: 42, varjyam: [18]), // Shatabhisha
+  (amrit: 40, varjyam: [16]), // Purva Bhadrapada
+  (amrit: 48, varjyam: [24]), // Uttara Bhadrapada
+  (amrit: 54, varjyam: [30]), // Revati
+];
+
+// Durmuhurta parts by weekday of the Hindu day (Dart weekday:
+// Monday = 1 ... Sunday = 7). Day muhurta is daylight/15 from sunrise;
+// night muhurta is night/15 from sunset. Parts are 1-indexed.
+const durmuhurtaParts = <int, List<({bool night, int part})>>{
+  DateTime.sunday: [(night: false, part: 14)],
+  DateTime.monday: [(night: false, part: 9), (night: false, part: 12)],
+  DateTime.tuesday: [(night: false, part: 4), (night: true, part: 7)],
+  DateTime.wednesday: [(night: false, part: 8)],
+  DateTime.thursday: [(night: false, part: 6), (night: false, part: 12)],
+  DateTime.friday: [(night: false, part: 4), (night: false, part: 9)],
+  DateTime.saturday: [(night: false, part: 1), (night: false, part: 2)],
+};

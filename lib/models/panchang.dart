@@ -74,6 +74,47 @@ class LunarCalendar {
   final List<DateTime> sankrantiIngressUtc;
 }
 
+/// Samvat era years for a Hindu day. The year changes on Chaitra Shukla
+/// Pratipada (start of the Amanta Chaitra lunation containing Mesha
+/// Sankranti), not on a fixed Gregorian date. [baseGregorianYear] is the
+/// Gregorian year in which that Chaitra lunation began: Vikram is
+/// base + 57, Shaka is base - 78 and Kali is base + 3101.
+class SamvatYears {
+  const SamvatYears({
+    required this.vikram,
+    required this.shaka,
+    required this.kali,
+    required this.baseGregorianYear,
+  });
+
+  final int vikram;
+  final int shaka;
+  final int kali;
+  final int baseGregorianYear;
+}
+
+/// A named timing window (Durmuhurta, Varjyam or Amrit Kalam) with exact
+/// UTC bounds. Minute rounding is for display only. [nakshatraIndex] is
+/// set for Varjyam/Amrit Kalam windows, which are scaled from the
+/// nakshatra they belong to.
+class PanchangWindow {
+  const PanchangWindow({
+    required this.id,
+    required this.englishName,
+    required this.teluguName,
+    required this.startUtc,
+    required this.endUtc,
+    this.nakshatraIndex,
+  });
+
+  final String id;
+  final String englishName;
+  final String teluguName;
+  final DateTime startUtc;
+  final DateTime endUtc;
+  final int? nakshatraIndex;
+}
+
 class PanchangDay {
   const PanchangDay({
     required this.sunriseUtc,
@@ -87,6 +128,12 @@ class PanchangDay {
     required this.pakshaTelugu,
     required this.ayanamsa,
     required this.lunar,
+    required this.samvat,
+    required this.moonriseUtc,
+    required this.moonsetUtc,
+    required this.amritKalam,
+    required this.durmuhurta,
+    required this.varjyam,
   });
   final DateTime sunriseUtc;
   final PanchangLimb tithi;
@@ -99,4 +146,16 @@ class PanchangDay {
   final String pakshaTelugu;
   final double ayanamsa;
   final LunarCalendar lunar;
+  final SamvatYears samvat;
+
+  /// Moonrise/moonset inside this Hindu day (sunrise to next sunrise),
+  /// or null when no such event occurs in that window. Never fabricated.
+  final DateTime? moonriseUtc;
+  final DateTime? moonsetUtc;
+
+  /// Windows beginning inside this Hindu day, sorted by start. A window
+  /// may end after next sunrise.
+  final List<PanchangWindow> amritKalam;
+  final List<PanchangWindow> durmuhurta;
+  final List<PanchangWindow> varjyam;
 }
