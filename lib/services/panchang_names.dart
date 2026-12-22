@@ -131,3 +131,20 @@ const masaNames = [
   ['Magha', 'మాఘం'],
   ['Phalguna', 'ఫాల్గుణం'],
 ];
+// Ritu by Amanta month pair: Chaitra-Vaishakha, Jyeshtha-Ashadha,
+// Shravana-Bhadrapada, Ashvina-Kartika, Margashira-Pushya, Magha-Phalguna.
+const rituNames = [
+  ['Vasanta', 'వసంత'],
+  ['Grishma', 'గ్రీష్మ'],
+  ['Varsha', 'వర్ష'],
+  ['Sharad', 'శరద్'],
+  ['Hemanta', 'హేమంత'],
+  ['Shishira', 'శిశిర ఋతువు'],
+];
+// Sidereal ayana: Makara-Mithuna Uttarayana, Karka-Dhanu Dakshinayana.
+const ayanaNames = [
+  ['Uttarayana', 'ఉత్తరాయణం'],
+  ['Dakshinayana', 'దక్షిణాయనం'],
+];
+const adhikaPrefix = ['Adhika', 'అధిక'];
+const kshayaPrefix = ['Kshaya', 'క్షయ'];

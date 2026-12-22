@@ -207,6 +207,28 @@ class _PanchangCardState extends State<PanchangCard> {
                   _limbName(day.karana),
                   until(day.karana),
                 ),
+                _row(
+                  widget.telugu ? 'అమాంత మాసం' : 'Amanta Masa',
+                  widget.telugu
+                      ? day.lunar.amantaTelugu
+                      : day.lunar.amantaEnglish,
+                ),
+                _row(
+                  widget.telugu ? 'పూర్ణిమాంత మాసం' : 'Purnimanta Masa',
+                  widget.telugu
+                      ? day.lunar.purnimantaTelugu
+                      : day.lunar.purnimantaEnglish,
+                ),
+                _row(
+                  widget.telugu ? 'ఋతువు' : 'Ritu',
+                  widget.telugu ? day.lunar.rituTelugu : day.lunar.rituEnglish,
+                ),
+                _row(
+                  widget.telugu ? 'అయనం' : 'Ayana',
+                  widget.telugu
+                      ? day.lunar.ayanaTelugu
+                      : day.lunar.ayanaEnglish,
+                ),
               ],
             ),
           );
