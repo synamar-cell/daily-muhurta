@@ -17,6 +17,22 @@ const _monthAbbreviations = [
   'Dec',
 ];
 
+const _monthNamesTelugu = [
+  '',
+  'జనవరి',
+  'ఫిబ్రవరి',
+  'మార్చి',
+  'ఏప్రిల్',
+  'మే',
+  'జూన్',
+  'జూలై',
+  'ఆగస్టు',
+  'సెప్టెంబర్',
+  'అక్టోబర్',
+  'నవంబర్',
+  'డిసెంబర్',
+];
+
 /// Local time rounded to the nearest minute, e.g. `5:39 AM`.
 String formatTimeOfDay(DateTime time) {
   final t = time.second >= 30 ? time.add(const Duration(minutes: 1)) : time;
@@ -32,10 +48,14 @@ bool _sameCivilDate(DateTime a, DateTime b) =>
 /// `, 23 Dec` when [time] falls on a different civil date than the
 /// selected Hindu day's date, otherwise empty. Hindu-day events after
 /// midnight belong to the next civil date and are labelled with it.
-String nextCivilDateSuffix(DateTime time, DateTime selectedDate) =>
-    _sameCivilDate(time, selectedDate)
+String nextCivilDateSuffix(
+  DateTime time,
+  DateTime selectedDate, {
+  bool telugu = false,
+}) => _sameCivilDate(time, selectedDate)
     ? ''
-    : ', ${time.day} ${_monthAbbreviations[time.month]}';
+    : ', ${time.day} '
+          '${telugu ? _monthNamesTelugu[time.month] : _monthAbbreviations[time.month]}';
 
 /// Moonrise/moonset value: the time (labelled with its civil date when
 /// it falls after midnight), or a clear none indicator in the chosen
@@ -47,11 +67,17 @@ String formatMoonEvent(
 }) {
   if (localEvent == null) return telugu ? 'లేదు' : 'None';
   return '${formatTimeOfDay(localEvent)}'
-      '${nextCivilDateSuffix(localEvent, selectedDate)}';
+      '${nextCivilDateSuffix(localEvent, selectedDate, telugu: telugu)}';
 }
 
 /// Timing window range, labelled with the start's civil date when the
 /// window begins after midnight (next civil date).
-String formatWindowRange(DateTime start, DateTime end, DateTime selectedDate) =>
-    '${formatTimeOfDay(start)}${nextCivilDateSuffix(start, selectedDate)}'
+String formatWindowRange(
+  DateTime start,
+  DateTime end,
+  DateTime selectedDate, {
+  bool telugu = false,
+}) =>
+    '${formatTimeOfDay(start)}'
+    '${nextCivilDateSuffix(start, selectedDate, telugu: telugu)}'
     ' – ${formatTimeOfDay(end)}';

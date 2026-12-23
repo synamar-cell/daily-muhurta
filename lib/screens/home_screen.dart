@@ -63,8 +63,9 @@ class _HomeScreenState extends State<HomeScreen> {
 
   String formatTime(DateTime time) => formatTimeOfDay(time);
 
-  String formatRange(TimedPeriod period) =>
-      formatWindowRange(period.start, period.end, selectedDate);
+  String formatRange(TimedPeriod period) => formatWindowRange(
+      period.start, period.end, selectedDate,
+      telugu: telugu);
 
   // Swiss Ephemeris engine for the Panchang card and the Amrit Kalam /
   // Durmuhurta / Varjyam windows merged into the timing sections.

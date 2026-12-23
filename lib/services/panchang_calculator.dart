@@ -313,6 +313,15 @@ class PanchangCalculator {
   /// [sunriseUtc, nextSunriseUtc), or null if none occurs there.
   /// [nextEvent] returns the next event strictly after its argument
   /// (Swiss Ephemeris rise/transit behaviour), or null.
+  ///
+  /// Day convention for moonrise/moonset: sunrise-to-sunrise (the
+  /// Hindu day), NOT midnight-to-midnight. An event before sunrise
+  /// belongs to the previous Hindu day even when it falls on the
+  /// selected civil date, and an event after midnight but before
+  /// next sunrise belongs to this Hindu day and is labelled with
+  /// its civil date when displayed. Some Hindu days therefore have
+  /// no moonrise or no moonset at all; that is shown as a localized
+  /// none indicator, never a fabricated time.
   DateTime? _eventInHinduDay(
     DateTime? Function(DateTime searchFromUtc) nextEvent,
     DateTime sunriseUtc,
@@ -332,8 +341,9 @@ class PanchangCalculator {
   }
 
   /// Moonrise inside the Hindu day starting at [sunriseUtc], or null
-  /// when no moonrise occurs before [nextSunriseUtc]. No fabricated
-  /// fallback time is ever substituted.
+  /// when no moonrise occurs before [nextSunriseUtc]. Sunrise-to-
+  /// sunrise convention (see [_eventInHinduDay]), not midnight-to-
+  /// midnight. No fabricated fallback time is ever substituted.
   DateTime? moonriseInHinduDay({
     required DateTime sunriseUtc,
     required DateTime nextSunriseUtc,
@@ -347,6 +357,8 @@ class PanchangCalculator {
 
   /// Moonset inside the Hindu day starting at [sunriseUtc], or null
   /// when no moonset occurs before [nextSunriseUtc].
+  /// Sunrise-to-sunrise convention (see [_eventInHinduDay]), not
+  /// midnight-to-midnight.
   DateTime? moonsetInHinduDay({
     required DateTime sunriseUtc,
     required DateTime nextSunriseUtc,

@@ -162,6 +162,34 @@ instants for month determination:
   5:07-6:32 AM on 23 Dec (Rohini); Varjyam about 12:53-2:17 AM on
   23 Dec (Rohini).
 
+Recorded from on-device verification, Hyderabad (app-city
+coordinates 17.3850, 78.4867; the 17.3841, 78.4564 reference gives
+the same minute-rounded values), Asia/Kolkata, Lahiri ayanamsa,
+minute rounding for display, Hindu day sunrise to next sunrise
+(not midnight to midnight) for moonrise/moonset:
+
+- 23 Dec 2026: Vikram Samvat 2083, Shaka Samvat 1948, Kali Yuga
+  5127.
+- Moonrise 5:01 PM; Moonset None (the morning moonset falls before
+  sunrise and the next after the following sunrise, so no moonset
+  occurs in this Hindu day).
+- Amrit Kalam 9:12-10:36 PM.
+- Durmuhurta 11:53 AM-12:37 PM, overlapping Abhijit Muhurta
+  (Wednesday Durmuhurta is day-muhurta 8, the Abhijit slot).
+- Varjyam 12:50-2:13 PM.
+
+These values are locked in by
+`test/hyderabad_2026_12_23_test.dart`, which runs the real Swiss
+Ephemeris engine. `flutter test` does not bundle the native sweph
+library, so CI compiles `libsweph.so` from the sweph package
+sources before running tests; locally, place a compiled
+`libsweph.so` in the repository root or those recorded-value tests
+skip with a stated reason. Telugu labels for the Samvat,
+moonrise/moonset, Amrit Kalam, Durmuhurta and Varjyam rows
+(including the localized none indicator లేదు and Telugu month
+names in next-civil-date suffixes) are asserted in the same test
+file.
+
 ## Open validation
 
 The following are open until each is checked against a Drik reference,
