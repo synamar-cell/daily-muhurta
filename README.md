@@ -20,6 +20,22 @@ external API is needed.
 - Dark navy/green Material 3 theme
 - Works fully offline; no location permission required
 
+## Install (Android)
+
+**Easiest — Komi Store:** install [Komi Store](https://komistore.app/),
+search for **Daily Muhurta** (by `synamar-cell`), and tap Install.
+Updates arrive through Komi Store automatically.
+
+**Direct APK:** download `Daily-Muhurta-<version>.apk` from this repo's
+[Releases](../../releases) page and open it. Your phone may warn about
+installing outside the Play Store — only continue if the file came from
+this official release page.
+
+The app works fully offline and requests no Android permissions.
+
+Release APKs are signed with this certificate (SHA-256):
+`C4:CE:C2:EF:55:68:A8:7E:24:16:8F:93:B4:E4:8E:59:51:03:43:D3:D8:36:9D:C2:7D:2E:14:13:29:EF:25:4A`
+
 ## How the timings are calculated
 
 Sunrise and sunset are computed with the NOAA-style astronomical
